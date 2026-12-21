@@ -44,21 +44,22 @@ function render() {
   } else {
     banner.className = "wrap hidden";
   }
-  document.getElementById("about-text").textContent = store.about;
+  var aboutText = store.about || "";
+  if (/ready-to-paint|unpainted pieces|refunds/i.test(aboutText)) aboutText = PAGANO.store.about;
+  document.getElementById("about-text").textContent = aboutText;
   document.getElementById("contact-block").innerHTML =
     '<a href="' + paganoEsc(PAGANO.maps) + '">' + paganoEsc(PAGANO.address) + "</a><br>" +
     '<a href="tel:+15086788640">' + paganoEsc(store.phone) + "</a><br>" +
-    (store.secondaryPhone ? paganoEsc(store.secondaryPhone) + "<br>" : "") +
     '<a href="mailto:' + paganoEsc(store.email) + '">' + paganoEsc(store.email) + "</a><br>" +
     paganoEsc(store.hours) + "<br>" +
     '<a class="fb-link" href="' + PAGANO.social.facebook + '" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M14.2 8.5H17V5.2h-2.8C11.6 5.2 10 6.9 10 9.4v2.1H7.6V14.6H10V21h3.1v-6.4h2.5l.4-3.1h-2.9V9.6c0-.6.4-1.1 1.1-1.1z"></path></svg> Facebook</a> · ' +
     '<a href="' + PAGANO.social.etsy + '">Etsy</a><br>' +
-    "US shipping and insurance included. No PO boxes.";
+    "US shipping and insurance are included in the price. We do not ship items to PO boxes, Alaska, or Hawaii.";
   document.getElementById("footer").innerHTML =
     '<div class="foot-grid"><div><h3>Studio</h3><p>Pagano\'s Creations Ceramics<br>Somerset, MA · Est. 1988</p></div>' +
     "<div><h3>Visit</h3><p>" + paganoEsc(PAGANO.address) + "<br>" + paganoEsc(store.phone) + "<br>" + paganoEsc(store.email) + "</p></div>" +
     '<div><h3>Connect</h3><p><a class="fb-link" href="' + PAGANO.social.facebook + '" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M14.2 8.5H17V5.2h-2.8C11.6 5.2 10 6.9 10 9.4v2.1H7.6V14.6H10V21h3.1v-6.4h2.5l.4-3.1h-2.9V9.6c0-.6.4-1.1 1.1-1.1z"></path></svg> Facebook</a></p></div>' +
-    "<div><h3>Shop policies</h3><p>US shipping and insurance included. No PO boxes. Made to order, about 4–6 weeks. We do not accept refunds or cancellations.</p></div></div>";
+    "<div><h3>Shop policies</h3><p>Paid in full at purchase; no cancellations. Returns for damaged pieces only (proof within 48 hours). US shipping and insurance included. No PO boxes, Alaska, or Hawaii. 2–3 weeks for ready-to-ship pieces, 4–6 weeks for customized pieces; holiday seasons up to 8 weeks.</p></div></div>";
   var count = cartCount();
   document.getElementById("cart-count").textContent = count ? "(" + count + ")" : "";
 
@@ -351,10 +352,10 @@ var REVIEWS = [
 var FAQS = [
   ["Custom and personalized orders", "A lot of items can be modified to customer requests."],
   ["Wholesale availability", "Ceramic studios receive a total order discount with proof of business."],
-  ["How long until I receive my items?", "Because all pieces are custom-made (unless stated as “ready to ship”), please allow about 4–6 weeks during normal times. In October, November, and December, shipping time is extended to a 4–8 week minimum."],
+  ["How long until I receive my items?", "Shipping usually takes 2 to 3 weeks for ready-to-ship pieces and 4 to 6 weeks for customized pieces. During holiday seasons shipping can be delayed for up to 8 weeks."],
   ["Is there a minimum order?", "No minimum orders."],
   ["Will my order arrive in time for Christmas?", "You must order prior to November 1—shipping is approximately 6 weeks at that time of year, so later orders will probably not arrive in time for Christmas."],
-  ["What is shipping time normally?", "Shipping is 4–8 weeks depending on the time of year. For large orders and items containing numerous pieces or multiple pieces in a set, please count on 6 weeks."]
+  ["What is shipping time normally?", "Shipping usually takes 2 to 3 weeks for ready-to-ship pieces and 4 to 6 weeks for customized pieces. During holiday seasons shipping can be delayed for up to 8 weeks."]
 ];
 
 function renderHome() {

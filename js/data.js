@@ -21,14 +21,13 @@ var PAGANO = {
   ],
   store: {
     phone: "(508) 678-8640",
-    secondaryPhone: "(508) 847-6302",
     email: "paganocreations@comcast.net",
     hours: "Call ahead to confirm the studio is open.",
     announcement: "",
-    about: "Pagano's Creations Ceramics is a ceramics studio at 105 North St, Somerset, Massachusetts, started in 1988 by Dale and Richard Pagano. All molds are poured and painted by me. Pieces are hand-poured, ready-to-paint ceramic bisque and are made to order. US shipping and insurance are included. We do not ship to PO boxes. We do not accept refunds or cancellations."
+    about: "Pagano Creations Ceramics is a ceramics studio located at 105 North Street, Somerset, Massachusetts. Dale and Richard Pagano opened the shop in 1988 selling unique hand-crafted items, in addition to offering classes, supplies, and special events. We sell finished pieces that can often be customized and made to order. All items are hand poured and hand painted in the shop. Dale Pagano has been creating painted pieces for 33+ years."
   },
   listings: [
-    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/1797442443.jpg", active: true, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand-poured 17\" ceramic bisque Poinsettia Tree, sold unpainted and ready for you to paint. Includes light kit and base; all molds are poured and painted by me. Made to order (please allow 4–6 weeks for shipping). Painted photos are for reference only." }
+    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/1797442443.jpg", active: true, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand poured and hand painted 17\" ceramic Poinsettia Tree. Includes light kit and base. Finished pieces can often be customized and made to order (please allow 4–6 weeks for customized pieces). Because the items are handmade, no two pieces are exactly alike." }
   ]
 };
 
