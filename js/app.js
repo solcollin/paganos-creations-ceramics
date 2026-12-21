@@ -56,7 +56,7 @@ function render() {
     '<a href="' + PAGANO.social.etsy + '">Etsy</a><br>' +
     "US shipping and insurance are included in the price. We do not ship items to PO boxes, Alaska, or Hawaii.";
   document.getElementById("footer").innerHTML =
-    '<div class="foot-grid"><div><h3>Studio</h3><p>Pagano\'s Creations Ceramics<br>Somerset, MA · Est. 1988</p></div>' +
+    '<div class="foot-grid"><div><h3>Studio</h3><p>Pagano Creations Ceramics<br>Somerset, MA · Est. 1988</p></div>' +
     "<div><h3>Visit</h3><p>" + paganoEsc(PAGANO.address) + "<br>" + paganoEsc(store.phone) + "<br>" + paganoEsc(store.email) + "</p></div>" +
     '<div><h3>Connect</h3><p><a class="fb-link" href="' + PAGANO.social.facebook + '" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M14.2 8.5H17V5.2h-2.8C11.6 5.2 10 6.9 10 9.4v2.1H7.6V14.6H10V21h3.1v-6.4h2.5l.4-3.1h-2.9V9.6c0-.6.4-1.1 1.1-1.1z"></path></svg> Facebook</a></p></div>' +
     "<div><h3>Shop policies</h3><p>Paid in full at purchase; no cancellations. Returns for damaged pieces only (proof within 48 hours). US shipping and insurance included. No PO boxes, Alaska, or Hawaii. 2–3 weeks for ready-to-ship pieces, 4–6 weeks for customized pieces; holiday seasons up to 8 weeks.</p></div></div>";
