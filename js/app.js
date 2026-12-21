@@ -397,12 +397,12 @@ function setShown(id, on) {
 
 function applyRoute() {
   var view = currentView();
-  var shopOn = view === "shop";
   setShown("home", view === "home");
-  setShown("shop", shopOn);
-  setShown("flourish", shopOn);
-  setShown("about", shopOn || view === "about");
-  setShown("contact", shopOn || view === "about" || view === "contact");
+  setShown("shop", view === "shop");
+  setShown("flourish", false);
+  setShown("about", view === "about");
+  setShown("contact", view === "about" || view === "contact");
+  document.getElementById("contact").classList.toggle("contact-solo", view === "contact");
   var links = document.querySelectorAll("[data-nav]");
   var i;
   for (i = 0; i < links.length; i++) {
