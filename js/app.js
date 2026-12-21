@@ -87,8 +87,9 @@ function render() {
 }
 
 function cardHtml(item) {
+  var photos = paganoListingImages(item);
   return '<button type="button" class="card" data-id="' + paganoEsc(item.id) + '">' +
-    '<span class="photo"><img src="' + paganoEsc(item.image) + '" alt=""></span>' +
+    '<span class="photo"><img src="' + paganoEsc(photos[0] || item.image) + '" alt="' + paganoEsc(item.title) + '"></span>' +
     '<span class="info"><h2>' + paganoEsc(item.title) + "</h2>" +
     '<p class="price">' + paganoMoney(item.priceCents) + "</p></span></button>";
 }
@@ -100,12 +101,26 @@ function openListing(id) {
   for (i = 0; i < list.length; i++) if (list[i].id === id) item = list[i];
   if (!item) return;
   var qty = 1;
+  var photos = paganoListingImages(item);
+  if (!photos.length) photos = [item.image];
+  var photoIndex = 0;
   var root = document.getElementById("modal-root");
   function draw() {
     var unit = item.priceCents;
+    var notesEl = document.getElementById("order-notes");
+    var savedNotes = notesEl ? notesEl.value : null;
+    var thumbs = "";
+    var p;
+    if (photos.length > 1) {
+      thumbs = '<div class="gallery-thumbs" role="group" aria-label="Photos">';
+      for (p = 0; p < photos.length; p++) {
+        thumbs += '<button type="button" class="gallery-thumb' + (p === photoIndex ? " on" : "") + '" data-photo="' + p + '" aria-label="Photo ' + (p + 1) + ' of ' + photos.length + '" aria-pressed="' + (p === photoIndex ? "true" : "false") + '"><img src="' + paganoEsc(photos[p]) + '" alt=""></button>';
+      }
+      thumbs += "</div>";
+    }
     root.innerHTML =
       '<div class="overlay" id="listing-overlay"><div class="sheet" role="dialog" aria-modal="true"><div class="listing">' +
-      '<img class="full-photo" src="' + paganoEsc(item.image) + '" alt="' + paganoEsc(item.title) + '">' +
+      '<div class="gallery"><img class="full-photo" id="gallery-main" src="' + paganoEsc(photos[photoIndex]) + '" alt="' + paganoEsc(item.title) + '">' + thumbs + "</div>" +
       "<div><div class='row'><h2>" + paganoEsc(item.title) + "</h2><button type='button' id='close-listing'>Close</button></div>" +
       "<p class='meta'>" + paganoEsc(item.leadTime || "") + "</p>" +
       "<p class='price' id='live-price'>" + paganoMoney(unit) + "</p>" +
@@ -115,10 +130,21 @@ function openListing(id) {
       '<label class="note">Order Notes<textarea id="order-notes" placeholder="Custom colors, lettering, gift note, or special instructions"></textarea></label>' +
       '<div class="qty"><button type="button" id="qty-minus">−</button><span id="qty-num">' + qty + '</span><button type="button" id="qty-plus">+</button></div>' +
       '<button type="button" class="btn cart-btn add-cart" id="add-cart">' + PAGANO_CART_ICON + " Add to Cart</button></div></div></div></div>";
+    if (savedNotes != null) document.getElementById("order-notes").value = savedNotes;
     document.getElementById("close-listing").onclick = closeModal;
     document.getElementById("listing-overlay").onclick = function (event) {
       if (event.target.id === "listing-overlay") closeModal();
     };
+    var thumbButtons = root.querySelectorAll("[data-photo]");
+    var t;
+    for (t = 0; t < thumbButtons.length; t++) {
+      thumbButtons[t].onclick = function () {
+        photoIndex = Number(this.getAttribute("data-photo")) || 0;
+        draw();
+        var again = root.querySelector('[data-photo="' + photoIndex + '"]');
+        if (again) again.focus();
+      };
+    }
     document.getElementById("qty-minus").onclick = function () { qty = Math.max(1, qty - 1); var notes = document.getElementById("order-notes").value; draw(); document.getElementById("order-notes").value = notes; };
     document.getElementById("qty-plus").onclick = function () { qty = Math.min(24, qty + 1); var notes = document.getElementById("order-notes").value; draw(); document.getElementById("order-notes").value = notes; };
     document.getElementById("add-cart").onclick = function () {
@@ -130,7 +156,7 @@ function openListing(id) {
         if (cart[n].key === key) found = n;
       }
       if (found === -1) {
-        cart.push({ key: key, listingId: item.id, title: item.title, image: item.image, priceCents: item.priceCents, quantity: qty, notes: notes });
+        cart.push({ key: key, listingId: item.id, title: item.title, image: photos[0] || item.image, priceCents: item.priceCents, quantity: qty, notes: notes });
       } else {
         cart[found].quantity = Math.min(24, cart[found].quantity + qty);
       }

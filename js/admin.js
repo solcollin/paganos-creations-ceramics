@@ -69,8 +69,7 @@ function renderPieces() {
   for (i = 0; i < list.length; i++) {
     var item = list[i];
     html += '<article class="list-row"><img src="' + paganoEsc(item.image) + '" alt=""><div style="flex:1"><strong>' +
-      paganoEsc(item.title) + "</strong><div class='meta'>" + (item.category === "molds" ? "Molds" : "Ceramics") +
-      " · " + paganoMoney(item.priceCents) +
+      paganoEsc(item.title) + "</strong><div class='meta'>" + paganoMoney(item.priceCents) +
       " · " + (item.active === false ? "Hidden" : "On the website") + "</div></div>" +
       '<button type="button" data-edit="' + paganoEsc(item.id) + '">Edit</button> ' +
       '<button type="button" data-del="' + paganoEsc(item.id) + '">Delete</button></article>';
@@ -87,7 +86,7 @@ function renderPieces() {
 }
 
 function blankDraft() {
-  return { id: "", title: "", price: "", category: "ceramics", subcategory: "", image: "", active: true, description: "", fulfillment: "ready" };
+  return { id: "", title: "", price: "", category: "ceramics", subcategory: "", image: "", images: [], active: true, description: "", fulfillment: "ready" };
 }
 
 function startEdit(id) {
@@ -100,9 +99,12 @@ function startEdit(id) {
     id: item.id,
     title: item.title,
     price: (item.priceCents / 100).toFixed(2),
-    category: item.category,
+    category: item.category || "ceramics",
     subcategory: item.subcategory,
     image: item.image,
+    images: paganoListingImages(item),
+    createdAt: item.createdAt,
+    leadTime: item.leadTime,
     active: item.active !== false,
     description: item.description,
     fulfillment: item.fulfillment || "ready"
@@ -112,26 +114,48 @@ function startEdit(id) {
 
 function renderForm() {
   var d = editing;
+  if (!d.images) d.images = d.image ? [d.image] : [];
+  var thumbs = "";
+  var i;
+  for (i = 0; i < d.images.length; i++) {
+    thumbs += '<div class="admin-thumb"><img src="' + paganoEsc(d.images[i]) + '" alt="Photo ' + (i + 1) + '">' +
+      (i === 0 ? '<span class="admin-thumb-main">Main</span>' : "") +
+      '<button type="button" class="admin-thumb-remove" data-remove-photo="' + i + '" aria-label="Remove photo ' + (i + 1) + '" title="Remove photo">&times;</button>' +
+      "</div>";
+  }
   document.getElementById("desk").innerHTML =
     '<form id="piece-form" class="sheet"><h2>' + (d.id ? "Edit this piece" : "Add a new piece") + "</h2>" +
-    '<div class="drop" id="drop">Tap to add a photo, or drop one here<input id="photo" type="file" accept="image/*" class="hidden">' +
-    (d.image ? '<img src="' + paganoEsc(d.image) + '" alt="Preview">' : "") + "</div>" +
+    '<div class="photo-manager" id="photo-manager"><p class="photo-manager-label">Photos</p>' +
+    '<div class="admin-thumbs" id="admin-thumbs">' + thumbs +
+    '<button type="button" class="btn add-photo-btn" id="add-photo">+ Add Photo</button></div>' +
+    '<input id="photo" type="file" accept="image/*" multiple class="hidden">' +
+    '<p class="meta photo-manager-hint">' + (d.images.length ? "The first photo is the main photo shown in the shop. You can add more photos anytime." : "Add one or more photos. The first photo becomes the main photo.") + "</p></div>" +
     '<label>Title<input name="title" required value="' + paganoEsc(d.title) + '"></label>' +
-    '<p>Category</p><label><input type="radio" name="category" value="ceramics"' + (d.category === "ceramics" ? " checked" : "") + "> Ceramics</label>" +
-    '<label><input type="radio" name="category" value="molds"' + (d.category === "molds" ? " checked" : "") + "> Molds</label>" +
     '<label>Price ($)<input name="price" required value="' + paganoEsc(d.price) + '"></label>' +
     '<label>Description<textarea name="description" required>' + paganoEsc(d.description) + "</textarea></label>" +
     '<label class="paint"><input type="checkbox" name="active"' + (d.active ? " checked" : "") + "> On the website</label>" +
     '<p class="error hidden" id="form-error"></p>' +
     '<button class="btn" type="submit">Save piece</button> <button type="button" id="cancel-form">Cancel</button></form>';
   var input = document.getElementById("photo");
-  document.getElementById("drop").onclick = function (event) { if (event.target.id !== "photo") input.click(); };
-  document.getElementById("drop").ondragover = function (event) { event.preventDefault(); };
-  document.getElementById("drop").ondrop = function (event) {
+  var manager = document.getElementById("photo-manager");
+  document.getElementById("add-photo").onclick = function () { input.click(); };
+  manager.ondragover = function (event) { event.preventDefault(); manager.classList.add("drag"); };
+  manager.ondragleave = function () { manager.classList.remove("drag"); };
+  manager.ondrop = function (event) {
     event.preventDefault();
-    if (event.dataTransfer.files[0]) readPhoto(event.dataTransfer.files[0]);
+    manager.classList.remove("drag");
+    if (event.dataTransfer.files && event.dataTransfer.files.length) readPhotos(event.dataTransfer.files);
   };
-  input.onchange = function () { if (input.files[0]) readPhoto(input.files[0]); };
+  input.onchange = function () { if (input.files && input.files.length) readPhotos(input.files); };
+  var removes = document.querySelectorAll("[data-remove-photo]");
+  for (i = 0; i < removes.length; i++) {
+    removes[i].onclick = function () {
+      snapshotForm();
+      editing.images.splice(Number(this.getAttribute("data-remove-photo")), 1);
+      editing.image = editing.images[0] || "";
+      renderForm();
+    };
+  }
   document.getElementById("cancel-form").onclick = function () { editing = null; renderPieces(); };
   document.getElementById("piece-form").onsubmit = savePiece;
 }
@@ -143,28 +167,51 @@ function snapshotForm() {
   editing.price = form.price.value;
   editing.description = form.description.value;
   editing.active = !!form.active.checked;
-  var category = form.querySelector('input[name="category"]:checked');
-  if (category) editing.category = category.value;
 }
 
-function readPhoto(file) {
-  snapshotForm();
+function resizePhoto(file, done) {
   var reader = new FileReader();
   reader.onload = function () {
     var img = new Image();
     img.onload = function () {
-      var max = 900;
+      var max = 1200;
       var scale = Math.min(1, max / Math.max(img.width, img.height));
       var canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(img.width * scale));
       canvas.height = Math.max(1, Math.round(img.height * scale));
       canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      editing.image = canvas.toDataURL("image/jpeg", 0.82);
-      renderForm();
+      done(canvas.toDataURL("image/jpeg", 0.84));
     };
+    img.onerror = function () { done(null); };
     img.src = reader.result;
   };
+  reader.onerror = function () { done(null); };
   reader.readAsDataURL(file);
+}
+
+function readPhotos(fileList) {
+  snapshotForm();
+  var files = [];
+  var i;
+  for (i = 0; i < fileList.length; i++) {
+    if (!fileList[i].type || fileList[i].type.indexOf("image/") === 0) files.push(fileList[i]);
+  }
+  var results = new Array(files.length);
+  var pending = files.length;
+  if (!pending) return;
+  function finish() {
+    pending--;
+    if (pending > 0) return;
+    if (!editing.images) editing.images = [];
+    for (var k = 0; k < results.length; k++) if (results[k]) editing.images.push(results[k]);
+    editing.image = editing.images[0] || "";
+    renderForm();
+  }
+  for (i = 0; i < files.length; i++) {
+    (function (index) {
+      resizePhoto(files[index], function (data) { results[index] = data; finish(); });
+    })(i);
+  }
 }
 
 function savePiece(event) {
@@ -172,21 +219,21 @@ function savePiece(event) {
   var form = event.target;
   var price = Number(String(form.price.value).replace(/[$,\s]/g, ""));
   var box = document.getElementById("form-error");
-  if (!editing.image) { box.textContent = "Please add a photo."; box.className = "error"; return; }
+  if (!editing.images || !editing.images.length) { box.textContent = "Please add a photo."; box.className = "error"; return; }
   if (!form.title.value.trim()) { box.textContent = "Please add a title."; box.className = "error"; return; }
   if (!price || price <= 0) { box.textContent = "Please enter a price greater than zero."; box.className = "error"; return; }
-  var category = form.querySelector('input[name="category"]:checked').value;
   var listing = {
     id: editing.id || ("piece-" + Math.random().toString(36).slice(2, 10)),
     title: form.title.value.trim(),
     description: form.description.value.trim(),
     priceCents: Math.round(price * 100),
-    category: category,
+    category: editing.category || "ceramics",
     subcategory: editing.subcategory || "",
-    image: editing.image,
+    image: editing.images[0],
+    images: editing.images.slice(),
     active: !!form.active.checked,
     fulfillment: editing.fulfillment || "ready",
-    leadTime: (editing.fulfillment === "made-to-order") ? "Made to order · about 4–6 weeks" : "Ready to ship · about 2–3 weeks",
+    leadTime: editing.leadTime || ((editing.fulfillment === "made-to-order") ? "Made to order · about 4–6 weeks" : "Ready to ship · about 2–3 weeks"),
     createdAt: editing.createdAt || new Date().toISOString()
   };
   var db = paganoReadDb();

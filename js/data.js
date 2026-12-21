@@ -27,7 +27,7 @@ var PAGANO = {
     about: "Pagano Creations Ceramics is a ceramics studio located at 105 North Street, Somerset, Massachusetts. Dale and Richard Pagano opened the shop in 1988 selling unique hand-crafted items, in addition to offering classes, supplies, and special events. We sell finished pieces that can often be customized and made to order. All items are hand poured and hand painted in the shop. Dale Pagano has been creating painted pieces for 33+ years."
   },
   listings: [
-    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/1797442443.jpg", active: true, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand poured and hand painted 17\" ceramic Poinsettia Tree. Includes light kit and base. Finished pieces can often be customized and made to order (please allow 4–6 weeks for customized pieces). Because the items are handmade, no two pieces are exactly alike." }
+    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/tree-white-measurements.jpg", images: ["images/tree-white-measurements.jpg", "images/tree-cardinal-base.jpg", "images/tree-glitter-lights.jpg", "images/1797442443.jpg"], active: true, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand poured and hand painted 17\" ceramic Poinsettia Tree. Includes light kit and base. Finished pieces can often be customized and made to order (please allow 4–6 weeks for customized pieces). Because the items are handmade, no two pieces are exactly alike." }
   ]
 };
 
@@ -77,12 +77,40 @@ function paganoCopy(item) {
   return next;
 }
 
+// Photo galleries for the built-in listings. A saved copy of a built-in listing that
+// has no gallery of its own (older single-photo cache, or saved before galleries
+// existed) picks up the built-in gallery.
+var PAGANO_DEFAULT_GALLERIES = {
+  "1797442443": ["images/tree-white-measurements.jpg", "images/tree-cardinal-base.jpg", "images/tree-glitter-lights.jpg", "images/1797442443.jpg"]
+};
+
+function paganoListingImages(item) {
+  var out = [];
+  var i;
+  if (item && Object.prototype.toString.call(item.images) === "[object Array]") {
+    for (i = 0; i < item.images.length; i++) if (item.images[i]) out.push(item.images[i]);
+  }
+  if (!out.length && item && item.image) out.push(item.image);
+  return out;
+}
+
+function paganoUpgradeListing(saved) {
+  var item = paganoCopy(saved);
+  var gallery = PAGANO_DEFAULT_GALLERIES[item.id];
+  var hasOwnGallery = Object.prototype.toString.call(item.images) === "[object Array]" && item.images.length > 0;
+  if (gallery && !hasOwnGallery && (!item.image || item.image === "images/1797442443.jpg")) {
+    item.images = gallery.slice();
+    item.image = gallery[0];
+  }
+  return item;
+}
+
 function paganoAllListings() {
   var db = paganoReadDb();
   var map = {};
   var i;
   for (i = 0; i < PAGANO.listings.length; i++) map[PAGANO.listings[i].id] = paganoCopy(PAGANO.listings[i]);
-  for (i = 0; i < db.listings.length; i++) map[db.listings[i].id] = paganoCopy(db.listings[i]);
+  for (i = 0; i < db.listings.length; i++) map[db.listings[i].id] = paganoUpgradeListing(db.listings[i]);
   var list = [];
   for (var id in map) {
     if (db.deletedIds.indexOf(id) === -1) list.push(map[id]);
