@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pagano's Creations Ceramics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Playfair+Display:wght@560;650&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=3">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="#home"><span class="wordmark">Pagano's Creations Ceramics</span><span class="subline">Somerset, MA · Est. 1988</span></a>
+      <nav class="desktop" aria-label="Shop">
+        <a href="#home" id="nav-home" data-nav="home">Home</a>
+        <a href="#shop" id="nav-shop" data-nav="shop">Shop</a>
+        <a href="#about" data-nav="about">About</a>
+        <a href="#contact" data-nav="contact">Contact</a>
+        <a class="fb-link" href="https://www.facebook.com/Paganocreationsceramics" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M14.2 8.5H17V5.2h-2.8C11.6 5.2 10 6.9 10 9.4v2.1H7.6V14.6H10V21h3.1v-6.4h2.5l.4-3.1h-2.9V9.6c0-.6.4-1.1 1.1-1.1z"></path></svg> Facebook</a>
+      </nav>
+      <div class="bar-actions">
+        <button type="button" class="cart-btn" id="open-cart"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="20" r="1.25" fill="currentColor" stroke="none"></circle><circle cx="18" cy="20" r="1.25" fill="currentColor" stroke="none"></circle><path d="M3 4h2.2l2.1 11h11.2l1.8-7H7.2" stroke-linecap="round" stroke-linejoin="round"></path></svg> Cart <span id="cart-count"></span></button>
+        <button type="button" class="menu-btn" id="menu-btn" aria-label="Open menu">Menu</button>
+      </div>
+    </div>
+    <div class="wrap hidden" id="mobile-nav">
+      <nav class="mobile" aria-label="Shop">
+        <a href="#home" id="nav-home-m" data-nav="home">Home</a>
+        <a href="#shop" id="nav-shop-m" data-nav="shop">Shop</a>
+        <a href="#about" data-nav="about">About</a>
+        <a href="#contact" data-nav="contact">Contact</a>
+        <a class="fb-link" href="https://www.facebook.com/Paganocreationsceramics" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M14.2 8.5H17V5.2h-2.8C11.6 5.2 10 6.9 10 9.4v2.1H7.6V14.6H10V21h3.1v-6.4h2.5l.4-3.1h-2.9V9.6c0-.6.4-1.1 1.1-1.1z"></path></svg> Facebook</a>
+        <button type="button" class="cart-btn" id="open-cart-m"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h2.2l2.1 11h11.2l1.8-7H7.2" stroke-linecap="round" stroke-linejoin="round"></path></svg> Cart</button>
+      </nav>
+    </div>
+    <p class="wrap hidden" id="banner"></p>
+  </header>
+  <main class="wrap page">
+    <section id="home">
+      <div class="home-split">
+        <div class="intro">
+          <h1 class="greeting">Thank you for visiting Pagano's Creations Ceramics</h1>
+          <p class="lead">All hand-poured, ready-to-paint ceramic bisque. All items are made to order; we do not stock merchandise.</p>
+          <p class="intro-copy">Please read shop policies before ordering to avoid any misunderstanding or disappointment. We do not accept refunds or cancellations. We sell unpainted pieces ready for you to paint—all molds are poured and painted by me. Painted pictures are for reference only, or to use as a guide when painting your piece. We do not stock items; every piece is made to order, and pieces can often be customized just for you.</p>
+          <div class="members">
+            <p class="member-name">Dale &amp; Richard Pagano</p>
+            <p class="member-role">Owner</p>
+          </div>
+          <div class="home-actions">
+            <a class="btn" href="#shop" id="shop-ceramics">Shop Ceramics</a>
+          </div>
+        </div>
+        <div class="reviews-slot">
+          <article class="reviews-card">
+            <div class="reviews-head">
+              <h2>Verified Etsy Reviews</h2>
+              <a href="https://www.etsy.com/shop/PaganosCeramics#reviews" target="_blank" rel="noopener noreferrer">Read all on Etsy ↗</a>
+            </div>
+            <div class="reviews-scroll-wrap">
+              <div class="reviews-scroll" id="reviews"></div>
+              <div class="reviews-fade" aria-hidden="true"></div>
+            </div>
+            <div class="reviews-foot">
+              <a href="https://www.etsy.com/shop/PaganosCeramics#reviews" target="_blank" rel="noopener noreferrer">See more reviews on Etsy →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+      <section class="faq" id="faq">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-card" id="faq-list"></div>
+      </section>
+    </section>
+    <section id="shop" class="hidden">
+      <h1>Shop</h1>
+      <p class="lede">All molds poured and painted by me. Hand-poured, ready-to-paint ceramic bisque made to order—please note we do not accept refunds or cancellations.</p>
+      <div class="tools">
+        <input class="search" id="search" type="search" placeholder="Search" aria-label="Search">
+      </div>
+      <div id="catalog"></div>
+    </section>
+    <div class="flourish hidden" id="flourish" aria-hidden="true"><svg viewBox="0 0 360 18" width="100%" height="18"><path d="M8 9h130M222 9h130" fill="none" stroke="currentColor" stroke-width="1.2"></path><path d="M154 9c10-8 22-8 32 0 8 6 16 6 22 0" fill="none" stroke="#8c3f27" stroke-width="1.4"></path></svg></div>
+    <section class="section hidden" id="about">
+      <h2>About</h2>
+      <p id="about-text"></p>
+    </section>
+    <section class="section hidden" id="contact">
+      <h2>Contact</h2>
+      <p id="contact-block"></p>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap" id="footer"></div>
+  </footer>
+  <div id="modal-root"></div>
+  <script src="js/data.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
+</body>
+</html>
