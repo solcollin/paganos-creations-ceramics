@@ -110,6 +110,14 @@ nav a, .text-btn {
 .faq-panel p { margin: 0; padding: 0 24px 18px; max-width: none; line-height: 1.65; }
 nav a.nav-on { text-decoration: underline; text-underline-offset: 6px; font-weight: 600; }
 .lede { margin: 6px 0 18px; color: #444; }
+.intro-copy a { text-underline-offset: 3px; }
+.shop-copy { max-width: 860px; margin: 8px 0 26px; }
+.shop-copy p { margin: 0 0 12px; line-height: 1.7; color: #2c4a3b; }
+.shop-copy p:last-child { margin-bottom: 0; }
+.policy-card { max-width: 760px; margin-top: 24px; padding: 22px 26px; background: #fff; border: 1px solid #b5cbb0; border-radius: 14px; box-shadow: 0 10px 24px -18px rgba(26, 58, 42, 0.45); }
+.policy-card h3 { margin: 0 0 12px; font-size: 24px; }
+.policy-card p { margin: 0 0 12px; max-width: none; line-height: 1.7; }
+.policy-card p:last-child { margin-bottom: 0; }
 .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .tabs, .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .tabs button, .tags button, .btn, .btn-line {
