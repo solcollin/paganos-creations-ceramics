@@ -26,18 +26,13 @@ function cartTotal() {
   var n = 0;
   var i;
   for (i = 0; i < cart.length; i++) {
-    n += (cart[i].priceCents + (cart[i].paint ? PAGANO.paintCents : 0)) * cart[i].quantity;
+    n += cart[i].priceCents * cart[i].quantity;
   }
   return n;
 }
 
 function visibleListings() {
-  return paganoAllListings().filter(function (item) { return item.active !== false && item.stock > 0; });
-}
-
-function stockLabel(stock) {
-  if (stock <= 3) return "Only " + stock + " left";
-  return stock + " available";
+  return paganoAllListings().filter(function (item) { return item.active !== false; });
 }
 
 function render() {
@@ -57,7 +52,6 @@ function render() {
     '<a href="mailto:' + paganoEsc(store.email) + '">' + paganoEsc(store.email) + "</a><br>" +
     paganoEsc(store.hours) + "<br>" +
     '<a class="fb-link" href="' + PAGANO.social.facebook + '" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M14.2 8.5H17V5.2h-2.8C11.6 5.2 10 6.9 10 9.4v2.1H7.6V14.6H10V21h3.1v-6.4h2.5l.4-3.1h-2.9V9.6c0-.6.4-1.1 1.1-1.1z"></path></svg> Facebook</a> · ' +
-    '<a href="' + PAGANO.social.instagram + '">Instagram</a> · ' +
     '<a href="' + PAGANO.social.etsy + '">Etsy</a><br>' +
     "US shipping and insurance included. No PO boxes.";
   document.getElementById("footer").innerHTML =
@@ -107,23 +101,19 @@ function openListing(id) {
   var i;
   for (i = 0; i < list.length; i++) if (list[i].id === id) item = list[i];
   if (!item) return;
-  var paint = false;
   var qty = 1;
   var root = document.getElementById("modal-root");
   function draw() {
-    var unit = item.priceCents + (paint && item.allowPaintAddon ? PAGANO.paintCents : 0);
+    var unit = item.priceCents;
     root.innerHTML =
       '<div class="overlay" id="listing-overlay"><div class="sheet" role="dialog" aria-modal="true"><div class="listing">' +
       '<img class="full-photo" src="' + paganoEsc(item.image) + '" alt="' + paganoEsc(item.title) + '">' +
       "<div><div class='row'><h2>" + paganoEsc(item.title) + "</h2><button type='button' id='close-listing'>Close</button></div>" +
       "<p class='meta'>" + paganoEsc(item.leadTime || "") + "</p>" +
       "<p class='price' id='live-price'>" + paganoMoney(unit) + "</p>" +
-      (paint && item.allowPaintAddon ? "<p class='meta'>" + paganoMoney(item.priceCents) + " + $20.00 paint</p>" : "") +
       "<p>This order · <strong id='line-total'>" + paganoMoney(unit * qty) + "</strong></p>" +
-      "<p>" + stockLabel(item.stock) + "</p>" +
       "<p class='meta'>US shipping & insurance included. No PO boxes.</p>" +
       "<p>" + paganoEsc(item.description) + "</p>" +
-      (item.allowPaintAddon ? '<label class="paint"><input type="checkbox" id="paint-box"' + (paint ? " checked" : "") + "> Add Paint (+$20)</label>" : "") +
       '<label class="note">Order Notes<textarea id="order-notes" placeholder="Custom colors, lettering, gift note, or special instructions"></textarea></label>' +
       '<div class="qty"><button type="button" id="qty-minus">−</button><span id="qty-num">' + qty + '</span><button type="button" id="qty-plus">+</button></div>' +
       '<button type="button" class="btn cart-btn add-cart" id="add-cart">' + PAGANO_CART_ICON + " Add to Cart</button></div></div></div></div>";
@@ -131,20 +121,18 @@ function openListing(id) {
     document.getElementById("listing-overlay").onclick = function (event) {
       if (event.target.id === "listing-overlay") closeModal();
     };
-    var box = document.getElementById("paint-box");
-    if (box) box.onchange = function () { paint = box.checked; var notes = document.getElementById("order-notes").value; draw(); document.getElementById("order-notes").value = notes; };
     document.getElementById("qty-minus").onclick = function () { qty = Math.max(1, qty - 1); var notes = document.getElementById("order-notes").value; draw(); document.getElementById("order-notes").value = notes; };
-    document.getElementById("qty-plus").onclick = function () { qty = Math.min(item.stock, qty + 1); var notes = document.getElementById("order-notes").value; draw(); document.getElementById("order-notes").value = notes; };
+    document.getElementById("qty-plus").onclick = function () { qty = Math.min(24, qty + 1); var notes = document.getElementById("order-notes").value; draw(); document.getElementById("order-notes").value = notes; };
     document.getElementById("add-cart").onclick = function () {
       var notes = document.getElementById("order-notes").value.trim();
-      var key = item.id + "|" + (paint ? "1" : "0") + "|" + notes;
+      var key = item.id + "|" + notes;
       var found = -1;
       var n;
       for (n = 0; n < cart.length; n++) {
         if (cart[n].key === key) found = n;
       }
       if (found === -1) {
-        cart.push({ key: key, listingId: item.id, title: item.title, image: item.image, priceCents: item.priceCents, quantity: qty, paint: !!(paint && item.allowPaintAddon), notes: notes });
+        cart.push({ key: key, listingId: item.id, title: item.title, image: item.image, priceCents: item.priceCents, quantity: qty, notes: notes });
       } else {
         cart[found].quantity = Math.min(24, cart[found].quantity + qty);
       }
@@ -170,9 +158,8 @@ function openCart() {
     var i;
     for (i = 0; i < cart.length; i++) {
       var line = cart[i];
-      var unit = line.priceCents + (line.paint ? PAGANO.paintCents : 0);
+      var unit = line.priceCents;
       html += '<div class="line"><img src="' + paganoEsc(line.image) + '" alt=""><div><strong>' + paganoEsc(line.title) + "</strong>" +
-        (line.paint ? "<div>Add Paint (+$20)</div>" : "") +
         (line.notes ? '<div class="note-line">Note: ' + paganoEsc(line.notes) + "</div>" : "") +
         '<div class="qty"><button type="button" data-dec="' + i + '">−</button><span>' + line.quantity + '</span><button type="button" data-inc="' + i + '">+</button></div>' +
         "<div>" + paganoMoney(unit * line.quantity) + '</div><button type="button" data-remove="' + i + '">Remove</button></div></div>';
@@ -197,17 +184,9 @@ function openCart() {
   if (go) go.onclick = openCheckout;
 }
 
-function listingStock(id) {
-  var list = paganoAllListings();
-  var i;
-  for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i].stock;
-  return 0;
-}
-
 function changeQty(index, delta) {
   var next = cart[index].quantity + delta;
-  var cap = listingStock(cart[index].listingId);
-  if (next > cap) next = cap;
+  if (next > 24) next = 24;
   cart[index].quantity = next;
   if (cart[index].quantity < 1) cart.splice(index, 1);
   saveCart();
@@ -232,7 +211,6 @@ function openCheckout() {
   for (i = 0; i < cart.length; i++) {
     var line = cart[i];
     summary += '<div class="sum-line"><img src="' + paganoEsc(line.image) + '" alt=""><div><strong>' + paganoEsc(line.title) + "</strong><div>Qty " + line.quantity + "</div>" +
-      (line.paint ? "<div>+$20 Paint</div>" : "") +
       (line.notes ? '<div class="note-line">Note: ' + paganoEsc(line.notes) + "</div>" : "") + "</div></div>";
   }
   root.innerHTML =
@@ -293,24 +271,12 @@ function placeOrder(event) {
     box.className = "error";
     return;
   }
-  var needed = {};
-  var i;
-  for (i = 0; i < cart.length; i++) needed[cart[i].listingId] = (needed[cart[i].listingId] || 0) + cart[i].quantity;
-  var stockError = "";
-  for (var needId in needed) {
-    var left = listingStock(needId);
-    if (needed[needId] > left) stockError = left <= 0 ? "That piece is no longer available." : "Only " + left + " left.";
-  }
-  if (stockError) {
-    box.textContent = stockError;
-    box.className = "error";
-    return;
-  }
   var items = [];
   var total = 0;
+  var i;
   for (i = 0; i < cart.length; i++) {
     var line = cart[i];
-    var lineCents = (line.priceCents + (line.paint ? PAGANO.paintCents : 0)) * line.quantity;
+    var lineCents = line.priceCents * line.quantity;
     total += lineCents;
     items.push({
       listingId: line.listingId,
@@ -318,7 +284,6 @@ function placeOrder(event) {
       image: line.image,
       quantity: line.quantity,
       priceCents: line.priceCents,
-      paint: line.paint,
       notes: line.notes,
       lineCents: lineCents
     });
@@ -342,15 +307,6 @@ function placeOrder(event) {
   };
   db.orders.unshift(order);
   paganoWriteDb(db);
-  for (needId in needed) {
-    var current = null;
-    var all = paganoAllListings();
-    for (i = 0; i < all.length; i++) if (all[i].id === needId) current = all[i];
-    if (current) {
-      current.stock = Math.max(0, current.stock - needed[needId]);
-      paganoSaveListing(current);
-    }
-  }
   cart = [];
   saveCart();
   render();
@@ -363,7 +319,6 @@ function showConfirmation(order) {
   for (i = 0; i < order.items.length; i++) {
     var item = order.items[i];
     lines += "<p><strong>" + paganoEsc(item.title) + "</strong> · qty " + item.quantity +
-      (item.paint ? "<br>Add Paint (+$20)" : "") +
       (item.notes ? "<br>Order notes: " + paganoEsc(item.notes) : "") +
       "<br>" + paganoMoney(item.lineCents) + "</p>";
   }

@@ -70,7 +70,7 @@ function renderPieces() {
     var item = list[i];
     html += '<article class="list-row"><img src="' + paganoEsc(item.image) + '" alt=""><div style="flex:1"><strong>' +
       paganoEsc(item.title) + "</strong><div class='meta'>" + (item.category === "molds" ? "Molds" : "Ceramics") +
-      " · " + paganoMoney(item.priceCents) + " · " + (item.stock <= 0 ? "Out of stock (0)" : item.stock + " in stock") +
+      " · " + paganoMoney(item.priceCents) +
       " · " + (item.active === false ? "Hidden" : "On the website") + "</div></div>" +
       '<button type="button" data-edit="' + paganoEsc(item.id) + '">Edit</button> ' +
       '<button type="button" data-del="' + paganoEsc(item.id) + '">Delete</button></article>';
@@ -87,7 +87,7 @@ function renderPieces() {
 }
 
 function blankDraft() {
-  return { id: "", title: "", price: "", category: "ceramics", subcategory: "", stock: "5", image: "", allowPaintAddon: true, active: true, description: "", fulfillment: "ready" };
+  return { id: "", title: "", price: "", category: "ceramics", subcategory: "", image: "", active: true, description: "", fulfillment: "ready" };
 }
 
 function startEdit(id) {
@@ -102,9 +102,7 @@ function startEdit(id) {
     price: (item.priceCents / 100).toFixed(2),
     category: item.category,
     subcategory: item.subcategory,
-    stock: String(typeof item.stock === "number" ? item.stock : 5),
     image: item.image,
-    allowPaintAddon: !!item.allowPaintAddon,
     active: item.active !== false,
     description: item.description,
     fulfillment: item.fulfillment || "ready"
@@ -122,10 +120,8 @@ function renderForm() {
     '<p>Category</p><label><input type="radio" name="category" value="ceramics"' + (d.category === "ceramics" ? " checked" : "") + "> Ceramics</label>" +
     '<label><input type="radio" name="category" value="molds"' + (d.category === "molds" ? " checked" : "") + "> Molds</label>" +
     '<label>Price ($)<input name="price" required value="' + paganoEsc(d.price) + '"></label>' +
-    '<label>Stock quantity<input name="stock" required inputmode="numeric" value="' + paganoEsc(d.stock == null ? "5" : d.stock) + '"></label>' +
-    '<label class="paint"><input type="checkbox" name="paint"' + (d.allowPaintAddon ? " checked" : "") + "> Allow “+$20 Add Paint”</label>" +
     '<label>Description<textarea name="description" required>' + paganoEsc(d.description) + "</textarea></label>" +
-    '<label class="paint"><input type="checkbox" name="active"' + (d.active ? " checked" : "") + "> In stock / on the website</label>" +
+    '<label class="paint"><input type="checkbox" name="active"' + (d.active ? " checked" : "") + "> On the website</label>" +
     '<p class="error hidden" id="form-error"></p>' +
     '<button class="btn" type="submit">Save piece</button> <button type="button" id="cancel-form">Cancel</button></form>';
   var input = document.getElementById("photo");
@@ -145,9 +141,7 @@ function snapshotForm() {
   if (!form || !editing) return;
   editing.title = form.title.value;
   editing.price = form.price.value;
-  editing.stock = form.stock.value;
   editing.description = form.description.value;
-  editing.allowPaintAddon = !!form.paint.checked;
   editing.active = !!form.active.checked;
   var category = form.querySelector('input[name="category"]:checked');
   if (category) editing.category = category.value;
@@ -189,9 +183,7 @@ function savePiece(event) {
     priceCents: Math.round(price * 100),
     category: category,
     subcategory: editing.subcategory || "",
-    stock: Math.max(0, parseInt(form.stock.value, 10) || 0),
     image: editing.image,
-    allowPaintAddon: !!form.paint.checked,
     active: !!form.active.checked,
     fulfillment: editing.fulfillment || "ready",
     leadTime: (editing.fulfillment === "made-to-order") ? "Made to order · about 4–6 weeks" : "Ready to ship · about 2–3 weeks",
@@ -238,7 +230,6 @@ function renderOrders() {
     for (n = 0; n < order.items.length; n++) {
       var item = order.items[n];
       html += "<p><strong>" + paganoEsc(item.title) + "</strong> · qty " + item.quantity + "<br>" +
-        (item.paint ? "Add Paint (+$20)<br>" : "") +
         (item.notes ? "Order notes: " + paganoEsc(item.notes) + "<br>" : "") +
         paganoMoney(item.lineCents) + "</p>";
     }

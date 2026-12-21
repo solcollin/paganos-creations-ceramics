@@ -1,11 +1,9 @@
 var PAGANO = {
   password: "pagano1988",
-  paintCents: 2000,
   address: "105 North St, Somerset, MA 02726",
   maps: "https://www.google.com/maps/search/?api=1&query=105%20North%20St%2C%20Somerset%2C%20MA%2002726",
   social: {
     facebook: "https://www.facebook.com/Paganocreationsceramics",
-    instagram: "https://instagram.com/paganoceramics",
     etsy: "https://www.etsy.com/shop/PaganosCeramics"
   },
   states: [
@@ -30,14 +28,14 @@ var PAGANO = {
     about: "Pagano's Creations Ceramics is a ceramics studio at 105 North St, Somerset, Massachusetts, started in 1988 by Dale and Richard Pagano. All molds are poured and painted by me. Pieces are hand-poured, ready-to-paint ceramic bisque and are made to order. US shipping and insurance are included. We do not ship to PO boxes. We do not accept refunds or cancellations."
   },
   listings: [
-    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/1797442443.jpg", allowPaintAddon: true, active: true, stock: 5, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand-poured 17\" ceramic bisque Poinsettia Tree, sold unpainted and ready for you to paint. Includes light kit and base; all molds are poured and painted by me. Made to order (please allow 4–6 weeks for shipping). Painted photos are for reference only." }
+    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/1797442443.jpg", active: true, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand-poured 17\" ceramic bisque Poinsettia Tree, sold unpainted and ready for you to paint. Includes light kit and base; all molds are poured and painted by me. Made to order (please allow 4–6 weeks for shipping). Painted photos are for reference only." }
   ]
 };
 
 var PAGANO_CART_ICON = '<svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="20" r="1.25" fill="currentColor" stroke="none"></circle><circle cx="18" cy="20" r="1.25" fill="currentColor" stroke="none"></circle><path d="M3 4h2.2l2.1 11h11.2l1.8-7H7.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 var PAGANO_LOCK_ICON = '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="1.5"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round"></path></svg>';
 var PAGANO_DB_KEY = "pagano-db-v3";
-var PAGANO_CART_KEY = "pagano-cart-v3";
+var PAGANO_CART_KEY = "pagano-cart-v4";
 var PAGANO_AUTH_KEY = "pagano-auth-v1";
 
 function paganoMoney(cents) {
@@ -77,7 +75,6 @@ function paganoCopy(item) {
   var next = {};
   var key;
   for (key in item) next[key] = item[key];
-  if (typeof next.stock !== "number" || next.stock < 0) next.stock = 5;
   return next;
 }
 
