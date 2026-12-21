@@ -44,9 +44,6 @@ function render() {
   } else {
     banner.className = "wrap hidden";
   }
-  var aboutText = store.about || "";
-  if (/ready-to-paint|unpainted pieces|refunds/i.test(aboutText)) aboutText = PAGANO.store.about;
-  document.getElementById("about-text").textContent = aboutText;
   document.getElementById("contact-block").innerHTML =
     '<a href="' + paganoEsc(PAGANO.maps) + '">' + paganoEsc(PAGANO.address) + "</a><br>" +
     '<a href="tel:+15086788640">' + paganoEsc(store.phone) + "</a><br>" +
@@ -59,7 +56,7 @@ function render() {
     '<div class="foot-grid"><div><h3>Studio</h3><p>Pagano Creations Ceramics<br>Somerset, MA · Est. 1988</p></div>' +
     "<div><h3>Visit</h3><p>" + paganoEsc(PAGANO.address) + "<br>" + paganoEsc(store.phone) + "<br>" + paganoEsc(store.email) + "</p></div>" +
     '<div><h3>Connect</h3><p><a class="fb-link" href="' + PAGANO.social.facebook + '" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M14.2 8.5H17V5.2h-2.8C11.6 5.2 10 6.9 10 9.4v2.1H7.6V14.6H10V21h3.1v-6.4h2.5l.4-3.1h-2.9V9.6c0-.6.4-1.1 1.1-1.1z"></path></svg> Facebook</a></p></div>' +
-    "<div><h3>Shop policies</h3><p>Paid in full at purchase; no cancellations. Returns for damaged pieces only (proof within 48 hours). US shipping and insurance included. No PO boxes, Alaska, or Hawaii. 2–3 weeks for ready-to-ship pieces, 4–6 weeks for customized pieces; holiday seasons up to 8 weeks.</p></div></div>";
+    "<div><h3>Shop policies</h3><p>Paid in full at purchase; no cancellations. Returns for damaged pieces only (proof within 48 hours). US shipping and insurance included. No PO boxes, Alaska, or Hawaii. 2-3 weeks for ready-to-ship pieces, 4-6 weeks for customized pieces; holiday seasons up to 8 weeks.</p></div></div>";
   var count = cartCount();
   document.getElementById("cart-count").textContent = count ? "(" + count + ")" : "";
 
@@ -349,15 +346,6 @@ var REVIEWS = [
   ["Chad", "https://www.etsy.com/people/ndkswu5fr3gz31cf", "Jun 13, 2025", "Dale and Team Paganos always excellent in mold, prep and timely shipment. So great to work with and painting the pieces is a joy! Rita", "Bunny Family with Hutch Door - Unpainted", "https://www.etsy.com/listing/1381962349/bunny-family-with-hutch-door-unpainted"]
 ];
 
-var FAQS = [
-  ["Custom and personalized orders", "A lot of items can be modified to customer requests."],
-  ["Wholesale availability", "Ceramic studios receive a total order discount with proof of business."],
-  ["How long until I receive my items?", "Shipping usually takes 2 to 3 weeks for ready-to-ship pieces and 4 to 6 weeks for customized pieces. During holiday seasons shipping can be delayed for up to 8 weeks."],
-  ["Is there a minimum order?", "No minimum orders."],
-  ["Will my order arrive in time for Christmas?", "You must order prior to November 1—shipping is approximately 6 weeks at that time of year, so later orders will probably not arrive in time for Christmas."],
-  ["What is shipping time normally?", "Shipping usually takes 2 to 3 weeks for ready-to-ship pieces and 4 to 6 weeks for customized pieces. During holiday seasons shipping can be delayed for up to 8 weeks."]
-];
-
 function renderHome() {
   var stars = '<span class="stars" aria-label="5 stars">' + STAR + STAR + STAR + STAR + STAR + "</span>";
   var html = "";
@@ -373,19 +361,12 @@ function renderHome() {
     html += "</article>";
   }
   document.getElementById("reviews").innerHTML = html;
-  var faq = "";
-  for (i = 0; i < FAQS.length; i++) {
-    var open = i === 0;
-    faq += '<div class="faq-row' + (open ? " open" : "") + '"><h3><button type="button" class="faq-q" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="faq-panel-' + i + '" id="faq-btn-' + i + '"><span>' + paganoEsc(FAQS[i][0]) + '</span><span class="faq-icon" aria-hidden="true">' + (open ? "−" : "+") + "</span></button></h3>" +
-      '<div class="faq-panel" id="faq-panel-' + i + '" role="region" aria-labelledby="faq-btn-' + i + '"><div><p>' + paganoEsc(FAQS[i][1]) + "</p></div></div></div>";
-  }
-  document.getElementById("faq-list").innerHTML = faq;
 }
 
 function currentView() {
   var hash = (location.hash || "#home").toLowerCase();
   if (hash === "#shop" || hash === "#molds") return "shop";
-  if (hash === "#about") return "about";
+  if (hash === "#policies" || hash === "#policy" || hash === "#about") return "policies";
   if (hash === "#contact") return "contact";
   return "home";
 }
@@ -400,15 +381,15 @@ function applyRoute() {
   setShown("home", view === "home");
   setShown("shop", view === "shop");
   setShown("flourish", false);
-  setShown("about", view === "about");
-  setShown("contact", view === "about" || view === "contact");
+  setShown("policies", view === "policies");
+  setShown("contact", view === "contact");
   document.getElementById("contact").classList.toggle("contact-solo", view === "contact");
   var links = document.querySelectorAll("[data-nav]");
   var i;
   for (i = 0; i < links.length; i++) {
     links[i].classList.toggle("nav-on", links[i].getAttribute("data-nav") === view);
   }
-  if (view === "about" || view === "contact") {
+  if (view === "policies" || view === "contact") {
     var target = document.getElementById(view);
     if (target) target.scrollIntoView();
   }
@@ -439,25 +420,6 @@ function boot() {
     var card = event.target.closest ? event.target.closest("[data-id]") : null;
     if (!card) return;
     openListing(card.getAttribute("data-id"));
-  };
-  document.getElementById("faq-list").onclick = function (event) {
-    var button = event.target.closest ? event.target.closest(".faq-q") : null;
-    if (!button) return;
-    var row = button.closest(".faq-row");
-    var wasOpen = row.classList.contains("open");
-    var rows = document.querySelectorAll(".faq-row");
-    var n;
-    for (n = 0; n < rows.length; n++) {
-      rows[n].classList.remove("open");
-      var q = rows[n].querySelector(".faq-q");
-      q.setAttribute("aria-expanded", "false");
-      q.querySelector(".faq-icon").textContent = "+";
-    }
-    if (!wasOpen) {
-      row.classList.add("open");
-      button.setAttribute("aria-expanded", "true");
-      button.querySelector(".faq-icon").textContent = "−";
-    }
   };
   var mobileLinks = document.querySelectorAll("#mobile-nav a");
   for (i = 0; i < mobileLinks.length; i++) {
