@@ -418,13 +418,25 @@ function applyRoute() {
   for (i = 0; i < links.length; i++) {
     links[i].classList.toggle("nav-on", links[i].getAttribute("data-nav") === view);
   }
-  if (view === "policies" || view === "contact") {
-    var target = document.getElementById(view);
-    if (target) target.scrollIntoView();
+  scrollPageToTop();
+}
+
+// Every tab is its own page, so switching tabs always starts at the very top.
+// The browser also jumps to the element matching the #hash (and restores the old
+// scroll position on reload), so reset again after those run.
+function scrollPageToTop() {
+  function top() {
+    try { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
+    catch (err) { window.scrollTo(0, 0); }
   }
+  top();
+  if (window.requestAnimationFrame) window.requestAnimationFrame(top);
+  setTimeout(top, 0);
+  setTimeout(top, 120);
 }
 
 function boot() {
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   loadCart();
   var params = {};
   var search = location.search.replace(/^\?/, "").split("&");
@@ -457,6 +469,19 @@ function boot() {
     });
   }
   window.addEventListener("hashchange", function () { applyRoute(); render(); });
+  window.addEventListener("load", scrollPageToTop);
+  window.addEventListener("pageshow", scrollPageToTop);
+  var tabLinks = document.querySelectorAll('a[href^="#"]');
+  for (i = 0; i < tabLinks.length; i++) {
+    tabLinks[i].addEventListener("click", function (event) {
+      var href = (this.getAttribute("href") || "").toLowerCase();
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+      // Handle tab links ourselves so the browser never jumps to the #hash element.
+      event.preventDefault();
+      if (href === (location.hash || "#home").toLowerCase()) scrollPageToTop();
+      else location.hash = href;
+    });
+  }
   document.getElementById("open-cart").onclick = openCart;
   document.getElementById("open-cart-m").onclick = function () { document.getElementById("mobile-nav").className = "wrap hidden"; openCart(); };
   document.getElementById("menu-btn").onclick = function () {
