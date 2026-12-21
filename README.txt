@@ -1,4 +1,4 @@
-Pagano's Creations Ceramics — local preview
+Pagano Creations Ceramics — local preview
 
 Double-click index.html to open the shop in Chrome, Safari, or Edge.
 Double-click admin.html to open the private studio desk. It is not linked from the shop menu.
