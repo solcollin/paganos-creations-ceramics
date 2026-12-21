@@ -27,7 +27,7 @@ var PAGANO = {
     about: "Pagano Creations Ceramics is a ceramics studio located at 105 North Street, Somerset, Massachusetts. Dale and Richard Pagano opened the shop in 1988 selling unique hand-crafted items, in addition to offering classes, supplies, and special events. We sell finished pieces that can often be customized and made to order. All items are hand poured and hand painted in the shop. Dale Pagano has been creating painted pieces for 33+ years."
   },
   listings: [
-    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/tree-white-measurements.jpg", images: ["images/tree-white-measurements.jpg", "images/tree-cardinal-base.jpg", "images/tree-glitter-lights.jpg", "images/1797442443.jpg"], active: true, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand poured and hand painted 17\" ceramic Poinsettia Tree. Includes light kit and base. Finished pieces can often be customized and made to order (please allow 4–6 weeks for customized pieces). Because the items are handmade, no two pieces are exactly alike." }
+    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/tree-white-measurements.jpg", images: ["images/tree-white-measurements.jpg", "images/tree-cardinal-base.jpg", "images/tree-glitter-lights.jpg"], active: true, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand poured and hand painted 17\" ceramic Poinsettia Tree. Includes light kit and base. Finished pieces can often be customized and made to order (please allow 4–6 weeks for customized pieces). Because the items are handmade, no two pieces are exactly alike." }
   ]
 };
 
@@ -81,7 +81,7 @@ function paganoCopy(item) {
 // has no gallery of its own (older single-photo cache, or saved before galleries
 // existed) picks up the built-in gallery.
 var PAGANO_DEFAULT_GALLERIES = {
-  "1797442443": ["images/tree-white-measurements.jpg", "images/tree-cardinal-base.jpg", "images/tree-glitter-lights.jpg", "images/1797442443.jpg"]
+  "1797442443": ["images/tree-white-measurements.jpg", "images/tree-cardinal-base.jpg", "images/tree-glitter-lights.jpg"]
 };
 
 function paganoListingImages(item) {
@@ -94,13 +94,24 @@ function paganoListingImages(item) {
   return out;
 }
 
+// The original photo of the built-in tree listing was removed from the site.
+var PAGANO_REMOVED_PHOTOS = ["images/1797442443" + ".jpg"];
+
+function paganoIsRemovedPhoto(src) {
+  return PAGANO_REMOVED_PHOTOS.indexOf(String(src || "")) !== -1;
+}
+
 function paganoUpgradeListing(saved) {
   var item = paganoCopy(saved);
   var gallery = PAGANO_DEFAULT_GALLERIES[item.id];
-  var hasOwnGallery = Object.prototype.toString.call(item.images) === "[object Array]" && item.images.length > 0;
-  if (gallery && !hasOwnGallery && (!item.image || item.image === "images/1797442443.jpg")) {
-    item.images = gallery.slice();
-    item.image = gallery[0];
+  var photos = paganoListingImages(item);
+  var kept = [];
+  var i;
+  for (i = 0; i < photos.length; i++) if (!paganoIsRemovedPhoto(photos[i])) kept.push(photos[i]);
+  if (gallery && !kept.length) kept = gallery.slice();
+  if (kept.length !== photos.length || (kept.length && item.image !== kept[0])) {
+    item.images = kept;
+    item.image = kept[0] || "";
   }
   return item;
 }

@@ -6,6 +6,9 @@ function loadCart() {
   try {
     var parsed = JSON.parse(localStorage.getItem(PAGANO_CART_KEY) || "[]");
     cart = Object.prototype.toString.call(parsed) === "[object Array]" ? parsed : [];
+    for (var c = 0; c < cart.length; c++) {
+      if (cart[c] && paganoIsRemovedPhoto(cart[c].image)) cart[c].image = PAGANO_DEFAULT_GALLERIES[cart[c].listingId] ? PAGANO_DEFAULT_GALLERIES[cart[c].listingId][0] : "";
+    }
   } catch (err) {
     cart = [];
   }
