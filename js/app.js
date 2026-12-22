@@ -1,5 +1,6 @@
 var shopTab = "all";
 var shopQuery = "";
+var shopTag = "";
 var cart = [];
 
 function loadCart() {
@@ -72,9 +73,34 @@ function render() {
   var all = visibleListings();
   var pool = all;
   var i;
+  var tagNames = [];
+  var ti;
+  for (i = 0; i < all.length; i++) {
+    var itemTags = paganoListingTags(all[i]);
+    for (ti = 0; ti < itemTags.length; ti++) if (!paganoHasTag(tagNames, itemTags[ti])) tagNames.push(itemTags[ti]);
+  }
+  tagNames.sort(function (a, b) { return a.toLowerCase().localeCompare(b.toLowerCase()); });
+  if (shopTag && !paganoHasTag(tagNames, shopTag)) shopTag = "";
+  var filterBar = document.getElementById("tag-filter");
+  if (filterBar) {
+    if (!tagNames.length) {
+      filterBar.innerHTML = "";
+      filterBar.className = "tag-filter hidden";
+    } else {
+      var pills = '<button type="button" class="tag-pill' + (shopTag ? "" : " on") + '" data-tag="" aria-pressed="' + (shopTag ? "false" : "true") + '">All</button>';
+      for (ti = 0; ti < tagNames.length; ti++) {
+        var on = shopTag && shopTag.toLowerCase() === tagNames[ti].toLowerCase();
+        pills += '<button type="button" class="tag-pill' + (on ? " on" : "") + '" data-tag="' + paganoEsc(tagNames[ti]) + '" aria-pressed="' + (on ? "true" : "false") + '">' + paganoEsc(tagNames[ti]) + "</button>";
+      }
+      filterBar.innerHTML = pills;
+      filterBar.className = "tag-filter";
+    }
+  }
+
   var shown = pool.filter(function (item) {
+    if (shopTag && !paganoHasTag(paganoListingTags(item), shopTag)) return false;
     if (!shopQuery) return true;
-    var hay = (item.title + " " + item.description).toLowerCase();
+    var hay = (item.title + " " + item.description + " " + paganoListingTags(item).join(" ")).toLowerCase();
     return hay.indexOf(shopQuery) !== -1;
   });
 
@@ -95,6 +121,15 @@ function cardHtml(item) {
     '<span class="photo"><img src="' + paganoEsc(photos[0] || item.image) + '" alt="' + paganoEsc(item.title) + '"></span>' +
     '<span class="info"><h2>' + paganoEsc(item.title) + "</h2>" +
     '<p class="price">' + paganoMoney(item.priceCents) + "</p></span></button>";
+}
+
+function modalTagsHtml(item) {
+  var tags = paganoListingTags(item);
+  if (!tags.length) return "";
+  var html = '<p class="listing-tags">';
+  var i;
+  for (i = 0; i < tags.length; i++) html += '<span class="listing-tag">' + paganoEsc(tags[i]) + "</span>";
+  return html + "</p>";
 }
 
 function openListing(id) {
@@ -126,6 +161,7 @@ function openListing(id) {
       '<div class="gallery"><img class="full-photo" id="gallery-main" src="' + paganoEsc(photos[photoIndex]) + '" alt="' + paganoEsc(item.title) + '">' + thumbs + "</div>" +
       "<div><div class='row'><h2>" + paganoEsc(item.title) + "</h2><button type='button' id='close-listing'>Close</button></div>" +
       "<p class='meta'>" + paganoEsc(item.leadTime || "") + "</p>" +
+      modalTagsHtml(item) +
       "<p class='price' id='live-price'>" + paganoMoney(unit) + "</p>" +
       "<p>This order · <strong id='line-total'>" + paganoMoney(unit * qty) + "</strong></p>" +
       "<p class='meta'>US shipping & insurance included. No PO boxes.</p>" +
@@ -456,6 +492,15 @@ function boot() {
   document.getElementById("search").oninput = function () {
     shopQuery = this.value.trim().toLowerCase();
     render();
+  };
+  var tagFilter = document.getElementById("tag-filter");
+  if (tagFilter) tagFilter.onclick = function (event) {
+    var pill = event.target.closest ? event.target.closest("[data-tag]") : null;
+    if (!pill) return;
+    shopTag = pill.getAttribute("data-tag") || "";
+    render();
+    var again = tagFilter.querySelector('[data-tag="' + shopTag.replace(/"/g, '\\"') + '"]');
+    if (again) again.focus();
   };
   document.getElementById("catalog").onclick = function (event) {
     var card = event.target.closest ? event.target.closest("[data-id]") : null;

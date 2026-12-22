@@ -70,7 +70,7 @@ function renderPieces() {
     var item = list[i];
     html += '<article class="list-row"><img src="' + paganoEsc(item.image) + '" alt=""><div style="flex:1"><strong>' +
       paganoEsc(item.title) + "</strong><div class='meta'>" + paganoMoney(item.priceCents) +
-      " · " + (item.active === false ? "Hidden" : "On the website") + "</div></div>" +
+      " · " + (item.active === false ? "Hidden" : "On the website") + "</div>" + adminRowTags(item) + "</div>" +
       '<button type="button" data-edit="' + paganoEsc(item.id) + '">Edit</button> ' +
       '<button type="button" data-del="' + paganoEsc(item.id) + '">Delete</button></article>';
   }
@@ -85,8 +85,17 @@ function renderPieces() {
   for (i = 0; i < dels.length; i++) dels[i].onclick = function () { removeListing(this.getAttribute("data-del")); };
 }
 
+function adminRowTags(item) {
+  var tags = paganoListingTags(item);
+  if (!tags.length) return "";
+  var html = '<div class="row-tags">';
+  var i;
+  for (i = 0; i < tags.length; i++) html += '<span class="row-tag">' + paganoEsc(tags[i]) + "</span>";
+  return html + "</div>";
+}
+
 function blankDraft() {
-  return { id: "", title: "", price: "", category: "ceramics", subcategory: "", image: "", images: [], active: true, description: "", fulfillment: "ready" };
+  return { id: "", title: "", price: "", category: "ceramics", subcategory: "", image: "", images: [], tags: [], active: true, description: "", fulfillment: "ready" };
 }
 
 function startEdit(id) {
@@ -103,6 +112,7 @@ function startEdit(id) {
     subcategory: item.subcategory,
     image: item.image,
     images: paganoListingImages(item),
+    tags: paganoListingTags(item),
     createdAt: item.createdAt,
     leadTime: item.leadTime,
     active: item.active !== false,
@@ -131,6 +141,7 @@ function renderForm() {
     '<input id="photo" type="file" accept="image/*" multiple class="hidden">' +
     '<p class="meta photo-manager-hint">' + (d.images.length ? "The first photo is the main photo shown in the shop. You can add more photos anytime." : "Add one or more photos. The first photo becomes the main photo.") + "</p></div>" +
     '<label>Title<input name="title" required value="' + paganoEsc(d.title) + '"></label>' +
+    tagsSectionHtml(d) +
     '<label>Price ($)<input name="price" required value="' + paganoEsc(d.price) + '"></label>' +
     '<label>Description<textarea name="description" required>' + paganoEsc(d.description) + "</textarea></label>" +
     '<label class="paint"><input type="checkbox" name="active"' + (d.active ? " checked" : "") + "> On the website</label>" +
@@ -156,8 +167,112 @@ function renderForm() {
       renderForm();
     };
   }
+  bindTagsSection();
   document.getElementById("cancel-form").onclick = function () { editing = null; renderPieces(); };
   document.getElementById("piece-form").onsubmit = savePiece;
+}
+
+function tagsSectionHtml(d) {
+  if (!d.tags) d.tags = [];
+  var i;
+  var selected = "";
+  for (i = 0; i < d.tags.length; i++) {
+    selected += '<span class="tag-chip">' + paganoEsc(d.tags[i]) +
+      '<button type="button" class="tag-chip-remove" data-remove-tag="' + paganoEsc(d.tags[i]) + '" aria-label="Remove tag ' + paganoEsc(d.tags[i]) + '">&times;</button></span>';
+  }
+  if (!selected) selected = '<span class="meta">No tags yet.</span>';
+  var saved = paganoAllTags();
+  var savedHtml = "";
+  for (i = 0; i < saved.length; i++) {
+    if (paganoHasTag(d.tags, saved[i])) continue;
+    var inUse = paganoTagInUse(saved[i]);
+    savedHtml += '<span class="saved-tag"><button type="button" class="saved-tag-add" data-add-tag="' + paganoEsc(saved[i]) + '">+ ' + paganoEsc(saved[i]) + "</button>" +
+      (inUse ? "" : '<button type="button" class="saved-tag-delete" data-forget-tag="' + paganoEsc(saved[i]) + '" aria-label="Delete saved tag ' + paganoEsc(saved[i]) + '" title="Delete saved tag">&times;</button>') +
+      "</span>";
+  }
+  return '<div class="tags-section" id="tags-section"><p class="photo-manager-label">Tags</p>' +
+    '<div class="tag-entry"><input id="tag-input" type="text" placeholder="e.g. Christmas, Snowman, Halloween" autocomplete="off" aria-label="New tag">' +
+    '<button type="button" class="btn" id="add-tag">+ Add Tag</button></div>' +
+    '<div class="tag-chips" id="tag-chips">' + selected + "</div>" +
+    (savedHtml ? '<p class="saved-tags-label">Your saved tags (click to add)</p><div class="saved-tags">' + savedHtml + "</div>" : "") +
+    '<p class="meta tags-hint">Tags let customers filter the shop. Press Enter or type a comma to add a tag.</p></div>';
+}
+
+function addTagsFromInput() {
+  var input = document.getElementById("tag-input");
+  if (!input) return;
+  var parts = paganoNormalizeTags(input.value);
+  if (!parts.length) { input.value = ""; return; }
+  snapshotForm();
+  if (!editing.tags) editing.tags = [];
+  var saved = paganoAllTags();
+  var i;
+  for (i = 0; i < parts.length; i++) {
+    var tag = parts[i];
+    var k;
+    for (k = 0; k < saved.length; k++) if (saved[k].toLowerCase() === tag.toLowerCase()) tag = saved[k];
+    for (k = 0; k < editing.tags.length; k++) if (editing.tags[k].toLowerCase() === tag.toLowerCase()) tag = editing.tags[k];
+    if (!paganoHasTag(editing.tags, tag)) editing.tags.push(tag);
+  }
+  paganoRememberTags(parts);
+  refreshTagsSection("");
+}
+
+function refreshTagsSection(keepValue) {
+  var section = document.getElementById("tags-section");
+  if (!section) return;
+  var holder = document.createElement("div");
+  holder.innerHTML = tagsSectionHtml(editing);
+  section.parentNode.replaceChild(holder.firstChild, section);
+  bindTagsSection();
+  var input = document.getElementById("tag-input");
+  if (input) { input.value = keepValue || ""; input.focus(); }
+}
+
+function bindTagsSection() {
+  var input = document.getElementById("tag-input");
+  if (!input) return;
+  var i;
+  document.getElementById("add-tag").onclick = function () { addTagsFromInput(); };
+  input.onkeydown = function (event) {
+    if (event.key === "Enter" || event.key === "," || event.keyCode === 13) {
+      event.preventDefault();
+      addTagsFromInput();
+    }
+  };
+  input.oninput = function () {
+    if (input.value.indexOf(",") !== -1) addTagsFromInput();
+  };
+  var removes = document.querySelectorAll("[data-remove-tag]");
+  for (i = 0; i < removes.length; i++) {
+    removes[i].onclick = function () {
+      var tag = this.getAttribute("data-remove-tag");
+      var typed = input.value;
+      snapshotForm();
+      editing.tags = (editing.tags || []).filter(function (t) { return t.toLowerCase() !== tag.toLowerCase(); });
+      refreshTagsSection(typed);
+    };
+  }
+  var adds = document.querySelectorAll("[data-add-tag]");
+  for (i = 0; i < adds.length; i++) {
+    adds[i].onclick = function () {
+      var tag = this.getAttribute("data-add-tag");
+      var typed = input.value;
+      snapshotForm();
+      if (!editing.tags) editing.tags = [];
+      if (!paganoHasTag(editing.tags, tag)) editing.tags.push(tag);
+      refreshTagsSection(typed);
+    };
+  }
+  var forgets = document.querySelectorAll("[data-forget-tag]");
+  for (i = 0; i < forgets.length; i++) {
+    forgets[i].onclick = function () {
+      var typed = input.value;
+      snapshotForm();
+      paganoForgetTag(this.getAttribute("data-forget-tag"));
+      refreshTagsSection(typed);
+    };
+  }
 }
 
 function snapshotForm() {
@@ -167,6 +282,8 @@ function snapshotForm() {
   editing.price = form.price.value;
   editing.description = form.description.value;
   editing.active = !!form.active.checked;
+  var tagInput = document.getElementById("tag-input");
+  if (tagInput) editing.tagDraft = tagInput.value;
 }
 
 function resizePhoto(file, done) {
@@ -222,6 +339,11 @@ function savePiece(event) {
   if (!editing.images || !editing.images.length) { box.textContent = "Please add a photo."; box.className = "error"; return; }
   if (!form.title.value.trim()) { box.textContent = "Please add a title."; box.className = "error"; return; }
   if (!price || price <= 0) { box.textContent = "Please enter a price greater than zero."; box.className = "error"; return; }
+  var pendingTags = document.getElementById("tag-input");
+  if (pendingTags && pendingTags.value.trim()) {
+    editing.tags = paganoNormalizeTags((editing.tags || []).concat(paganoNormalizeTags(pendingTags.value)));
+  }
+  paganoRememberTags(editing.tags || []);
   var listing = {
     id: editing.id || ("piece-" + Math.random().toString(36).slice(2, 10)),
     title: form.title.value.trim(),
@@ -231,6 +353,7 @@ function savePiece(event) {
     subcategory: editing.subcategory || "",
     image: editing.images[0],
     images: editing.images.slice(),
+    tags: paganoNormalizeTags(editing.tags || []),
     active: !!form.active.checked,
     fulfillment: editing.fulfillment || "ready",
     leadTime: editing.leadTime || ((editing.fulfillment === "made-to-order") ? "Made to order · about 4–6 weeks" : "Ready to ship · about 2–3 weeks"),

@@ -27,7 +27,7 @@ var PAGANO = {
     about: "Pagano Creations Ceramics is a ceramics studio located at 105 North Street, Somerset, Massachusetts. Dale and Richard Pagano opened the shop in 1988 selling unique hand-crafted items, in addition to offering classes, supplies, and special events. We sell finished pieces that can often be customized and made to order. All items are hand poured and hand painted in the shop. Dale Pagano has been creating painted pieces for 33+ years."
   },
   listings: [
-    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/tree-white-measurements.jpg", images: ["images/tree-white-measurements.jpg", "images/tree-cardinal-base.jpg", "images/tree-glitter-lights.jpg"], active: true, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand poured and hand painted 17\" ceramic Poinsettia Tree. Includes light kit and base. Finished pieces can often be customized and made to order (please allow 4–6 weeks for customized pieces). Because the items are handmade, no two pieces are exactly alike." }
+    { id: "1797442443", title: "17\" Poinsettia Tree", priceCents: 28000, category: "ceramics", subcategory: "Holiday", image: "images/tree-white-measurements.jpg", images: ["images/tree-white-measurements.jpg", "images/tree-cardinal-base.jpg", "images/tree-glitter-lights.jpg"], tags: ["Christmas"], active: true, fulfillment: "made-to-order", leadTime: "Made to order · about 4–6 weeks", createdAt: "2026-08-26T14:50:00.000Z", description: "Hand poured and hand painted 17\" ceramic Poinsettia Tree. Includes light kit and base. Finished pieces can often be customized and made to order (please allow 4–6 weeks for customized pieces). Because the items are handmade, no two pieces are exactly alike." }
   ]
 };
 
@@ -116,7 +116,144 @@ function paganoUpgradeListing(saved) {
   return item;
 }
 
+var PAGANO_TAGS_KEY = "pagano_custom_tags_v1";
+// Built-in listings get their starter tags once; after that her choices win.
+var PAGANO_TAG_SEEDS = { "1797442443": ["Christmas"] };
+
+function paganoCleanTag(value) {
+  return String(value == null ? "" : value).replace(/\s+/g, " ").trim();
+}
+
+function paganoNormalizeTags(list) {
+  var out = [];
+  var seen = {};
+  var i;
+  if (typeof list === "string") list = list.split(",");
+  if (Object.prototype.toString.call(list) !== "[object Array]") return out;
+  for (i = 0; i < list.length; i++) {
+    var tag = paganoCleanTag(list[i]);
+    if (!tag) continue;
+    var key = tag.toLowerCase();
+    if (seen[key]) continue;
+    seen[key] = true;
+    out.push(tag);
+  }
+  return out;
+}
+
+function paganoHasTag(list, tag) {
+  var key = paganoCleanTag(tag).toLowerCase();
+  var i;
+  for (i = 0; i < list.length; i++) if (paganoCleanTag(list[i]).toLowerCase() === key) return true;
+  return false;
+}
+
+function paganoListingTags(item) {
+  return paganoNormalizeTags(item && item.tags);
+}
+
+function paganoReadTagStore() {
+  try {
+    var parsed = JSON.parse(localStorage.getItem(PAGANO_TAGS_KEY) || "null");
+    if (!parsed || typeof parsed !== "object") return { saved: [], removed: [], seeded: [] };
+    return {
+      saved: paganoNormalizeTags(parsed.saved),
+      removed: paganoNormalizeTags(parsed.removed),
+      seeded: Object.prototype.toString.call(parsed.seeded) === "[object Array]" ? parsed.seeded : []
+    };
+  } catch (err) {
+    return { saved: [], removed: [], seeded: [] };
+  }
+}
+
+function paganoWriteTagStore(store) {
+  try { localStorage.setItem(PAGANO_TAGS_KEY, JSON.stringify(store)); } catch (err) {}
+}
+
+// Seed starter tags once, and give older saved listings a tags array.
+function paganoMigrateTags() {
+  var store = paganoReadTagStore();
+  var db = paganoReadDb();
+  var changedDb = false;
+  var changedStore = false;
+  var id;
+  for (id in PAGANO_TAG_SEEDS) {
+    if (store.seeded.indexOf(id) !== -1) continue;
+    var target = null;
+    var i;
+    for (i = 0; i < db.listings.length; i++) if (db.listings[i].id === id) target = db.listings[i];
+    if (target && Object.prototype.toString.call(target.tags) !== "[object Array]") {
+      target.tags = PAGANO_TAG_SEEDS[id].slice();
+      changedDb = true;
+    }
+    for (i = 0; i < PAGANO_TAG_SEEDS[id].length; i++) {
+      if (!paganoHasTag(store.saved, PAGANO_TAG_SEEDS[id][i])) store.saved.push(PAGANO_TAG_SEEDS[id][i]);
+    }
+    store.seeded.push(id);
+    changedStore = true;
+  }
+  for (var j = 0; j < db.listings.length; j++) {
+    if (Object.prototype.toString.call(db.listings[j].tags) !== "[object Array]") {
+      db.listings[j].tags = [];
+      changedDb = true;
+    }
+  }
+  if (changedDb) paganoWriteDb(db);
+  if (changedStore) paganoWriteTagStore(store);
+}
+
+// Saved tags plus every tag currently used on a listing (unless she removed it).
+function paganoAllTags() {
+  paganoMigrateTags();
+  var store = paganoReadTagStore();
+  var list = paganoAllListings();
+  var out = [];
+  var i;
+  var k;
+  for (i = 0; i < store.saved.length; i++) {
+    if (!paganoHasTag(store.removed, store.saved[i])) out.push(store.saved[i]);
+  }
+  for (i = 0; i < list.length; i++) {
+    var tags = paganoListingTags(list[i]);
+    for (k = 0; k < tags.length; k++) {
+      if (!paganoHasTag(out, tags[k]) && !paganoHasTag(store.removed, tags[k])) out.push(tags[k]);
+    }
+  }
+  out.sort(function (a, b) { return a.toLowerCase().localeCompare(b.toLowerCase()); });
+  return out;
+}
+
+function paganoRememberTags(tags) {
+  var store = paganoReadTagStore();
+  var clean = paganoNormalizeTags(tags);
+  var i;
+  for (i = 0; i < clean.length; i++) {
+    if (!paganoHasTag(store.saved, clean[i])) store.saved.push(clean[i]);
+    store.removed = store.removed.filter(function (t) { return t.toLowerCase() !== clean[i].toLowerCase(); });
+  }
+  paganoWriteTagStore(store);
+}
+
+function paganoTagInUse(tag) {
+  var list = paganoAllListings();
+  var i;
+  for (i = 0; i < list.length; i++) if (paganoHasTag(paganoListingTags(list[i]), tag)) return true;
+  return false;
+}
+
+// Forget a saved tag. Returns false if a listing still uses it.
+function paganoForgetTag(tag) {
+  if (paganoTagInUse(tag)) return false;
+  var store = paganoReadTagStore();
+  var key = paganoCleanTag(tag).toLowerCase();
+  store.saved = store.saved.filter(function (t) { return t.toLowerCase() !== key; });
+  if (!paganoHasTag(store.removed, tag)) store.removed.push(paganoCleanTag(tag));
+  paganoWriteTagStore(store);
+  return true;
+}
+
 function paganoAllListings() {
+  paganoMigrateTags();
   var db = paganoReadDb();
   var map = {};
   var i;
